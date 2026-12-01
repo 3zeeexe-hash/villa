@@ -19,78 +19,15 @@ if (!empty($filterCheckin) && $filterDurasi > 0 && empty($filterCheckout)) {
     }
 }
 
-// Opsi pengurutan
-$orderSql = 'k.kapasitas DESC, k.harga_per_malam ASC';
-if ($filterSort === 'lantai_asc') {
-    $orderSql = 'k.lantai ASC, k.nomor_kamar ASC';
-}
-
-// Query mengambil data kamar dengan pengecekan tumpang tindih reservasi
-$params = [];
-$whereClauses = ['k.dihapus_pada IS NULL'];
-
-if ($filterKapasitas > 0) {
-    $whereClauses[] = 'k.kapasitas >= :kapasitas';
-    $params['kapasitas'] = $filterKapasitas;
-}
-
-$whereSql = !empty($whereClauses) ? 'WHERE ' . implode(' AND ', $whereClauses) : '';
 $adaCariWaktu = (!empty($filterCheckin) && !empty($filterCheckout));
 
-if ($adaCariWaktu) {
-    // Cari tumpang tindih dengan rentang pencarian pengunjung
-    $sqlKamar = "
-        SELECT 
-            k.*,
-            res.status_booking AS active_status,
-            res.waktu_checkout AS active_checkout,
-            res.waktu_checkin AS active_checkin,
-            res.batas_waktu_keep AS active_keep
-        FROM kamar k
-        LEFT JOIN LATERAL (
-            SELECT r.status_booking, r.waktu_checkin, r.waktu_checkout, r.batas_waktu_keep
-            FROM reservasi r
-            WHERE r.kamar_id = k.id
-              AND r.status_booking IN ('Di-Keep', 'Menunggu Konfirmasi', 'Dibayar')
-              AND tsrange(r.waktu_checkin, r.waktu_checkout) && tsrange(:cari_checkin::timestamp, :cari_checkout::timestamp)
-            ORDER BY r.created_at DESC
-            LIMIT 1
-        ) res ON TRUE
-        $whereSql
-        ORDER BY $orderSql
-    ";
-    $params['cari_checkin'] = date('Y-m-d H:i:s', strtotime($filterCheckin));
-    $params['cari_checkout'] = date('Y-m-d H:i:s', strtotime($filterCheckout));
-} else {
-    // Belum ada rentang waktu pencarian: ambil reservasi yang sedang berjalan, atau
-    // reservasi terdekat yang akan datang, supaya kamar yang sudah dipesan tidak tampil "Tersedia".
-    $sqlKamar = "
-        SELECT 
-            k.*,
-            res.status_booking AS active_status,
-            res.waktu_checkout AS active_checkout,
-            res.waktu_checkin AS active_checkin,
-            res.active_now,
-            res.batas_waktu_keep AS active_keep
-        FROM kamar k
-        LEFT JOIN LATERAL (
-            SELECT r.status_booking, r.waktu_checkin, r.waktu_checkout, r.batas_waktu_keep,
-                   (r.waktu_checkin <= LOCALTIMESTAMP) AS active_now
-            FROM reservasi r
-            WHERE r.kamar_id = k.id
-              AND r.status_booking IN ('Di-Keep', 'Menunggu Konfirmasi', 'Dibayar')
-              AND r.waktu_checkout > LOCALTIMESTAMP
-            ORDER BY (r.waktu_checkin <= LOCALTIMESTAMP) DESC, r.waktu_checkin ASC
-            LIMIT 1
-        ) res ON TRUE
-        $whereSql
-        ORDER BY $orderSql
-    ";
-}
-
-$stmtKamar = $pdo->prepare($sqlKamar);
-$stmtKamar->execute($params);
-$daftarKamar = $stmtKamar->fetchAll();
+// Data kamar diambil lewat model (app/models/KamarModel.php)
+$daftarKamar = kamar_katalog($pdo, [
+    'kapasitas' => $filterKapasitas,
+    'checkin'   => $filterCheckin,
+    'checkout'  => $filterCheckout,
+    'sort'      => $filterSort,
+]);
 
 // Hitung total unit yang siap huni (status kamar != 'Perbaikan' dan tidak sedang aktif)
 $totalSiapHuni = 0;
@@ -327,8 +264,15 @@ function formatWaktuRelatif(?string $datetime): string {
                     }
                 }
 
-                $fasilitasList = getFasilitasKamar($kamar['deskripsi'] ?? '');
-                $fasilitasJson = htmlspecialchars(json_encode(array_column($fasilitasList, 'label')));
+                $fasilitasList = getFasilitasKamar((string)($kamar['deskripsi'] ?? ''), (int)($kamar['id'] ?? 0));
+                $fasilitasFilter = [];
+                foreach ($fasilitasList as $fasItem) {
+                    $fasilitasFilter[] = $fasItem['label'];
+                    foreach (($fasItem['keys'] ?? []) as $k) {
+                        $fasilitasFilter[] = $k;
+                    }
+                }
+                $fasilitasJson = htmlspecialchars(json_encode(array_values(array_unique($fasilitasFilter))));
                 $kondisiUpdate = formatWaktuRelatif($kamar['kondisi_diperbarui_at'] ?? null);
                 $fotoKatalog = (string)($kamar['foto_url'] ?? '');
 
