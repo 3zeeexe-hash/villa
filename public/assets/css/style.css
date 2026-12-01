@@ -2947,3 +2947,43 @@ a.rf-badge:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0,0,
 
 /* Kelola Kamar: isian jadwal tamu offline (status Dipesan) */
 .kamar-offline-box { padding: 1rem 1.1rem; border: 1px dashed #D9BFA8; border-radius: 12px; background: #FBF3EC; }
+
+/* =====================================================
+   PERBAIKAN TAMPILAN ADMIN
+   ===================================================== */
+
+/* ---------- Dashboard: 6 kartu sejajar 1 baris & lebih kecil ---------- */
+.dash-stats { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .75rem; }
+.dash-stat { min-height: 0; padding: .8rem .9rem; gap: .35rem; }
+.dash-stat-head { align-items: flex-start; gap: .4rem; min-height: 2rem; }
+.dash-stat-label { font-size: .62rem; line-height: 1.25; letter-spacing: .04em; }
+.dash-stat-icon { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 8px; font-size: .9rem; }
+.dash-stat .stat-value { font-size: 1.6rem; margin: 0; }
+.dash-stat-foot { min-height: 0; margin-top: 0; gap: .25rem; }
+.dash-stat-foot .stat-note { font-size: .72rem; }
+.unit-chip { padding: .05rem .45rem; font-size: .68rem; }
+@media (max-width: 1199.98px) { .dash-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 575.98px) { .dash-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- Reservasi: ringkasan + tombol ekspor 1 baris ---------- */
+.rsv-toolbar { display: flex; flex-wrap: wrap; align-items: stretch; justify-content: space-between; gap: .75rem; }
+.rsv-summary-grid { display: flex; background: #fff; border: 1px solid #E5E0D8; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+.rsv-summary-item { display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding: .6rem 1.1rem; min-width: 170px; }
+.rsv-summary-item + .rsv-summary-item { border-left: 1px solid #E5E0D8; }
+.rsv-summary-label { display: flex; align-items: center; gap: .4rem; font-size: .7rem; font-weight: 600; color: #6B7280; white-space: nowrap; line-height: 1; }
+.rsv-summary-label i { font-size: .85rem; line-height: 1; }
+.rsv-summary-value { font-size: 1.1rem; font-weight: 800; line-height: 1.2; }
+.rsv-summary-value small { font-size: .72rem; font-weight: 600; color: #6B7280; }
+.rsv-summary-item.is-warn .rsv-summary-label { color: #B7791F; }
+.rsv-summary-item.is-warn .rsv-summary-value { color: #DC3545; }
+.rsv-export { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; padding: 0 1.1rem; font-weight: 600; }
+@media (max-width: 575.98px) {
+    .rsv-toolbar, .rsv-summary-grid { width: 100%; }
+    .rsv-summary-item { flex: 1 1 0; min-width: 0; padding: .6rem .8rem; }
+    .rsv-export { width: 100%; padding: .55rem 1rem; }
+}
+
+/* ---------- Pengaturan: ikon "Catatan Operasional" rata tengah ---------- */
+.drj-note { align-items: center; }
+.drj-note i { margin-top: 0; flex: 0 0 auto; font-size: 1.15rem; line-height: 1; }
+.drj-note small { line-height: 1.4; }
