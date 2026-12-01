@@ -37,8 +37,7 @@ if ($booking['status_booking'] !== 'Di-Keep'
 $error = take_public_error();
 $settings = get_public_settings($pdo);
 $whatsapp = preg_replace('/\D+/', '', (string)$settings['whatsapp_utama']);
-$qrisStmt = $pdo->query('SELECT gambar FROM qris_statis WHERE aktif = TRUE LIMIT 1');
-$activeQris = $qrisStmt->fetchColumn();
+$activeQris = qris_aktif_gambar($pdo);
 $pageTitle = 'Pembayaran Reservasi - Villa D-R Jionsi';
 require_once __DIR__ . '/../app/views/layouts/header.php';
 require __DIR__ . '/../app/views/reservasi/pembayaran.php';

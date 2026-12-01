@@ -23,7 +23,7 @@ try {
 }
 
 $cover      = room_cover_url($room);
-$facilities = array_slice(getFasilitasKamar((string)($room['deskripsi'] ?? '')), 0, 3);
+$facilities = array_slice(getFasilitasKamar((string)($room['deskripsi'] ?? ''), (int)($room['id'] ?? 0)), 0, 3);
 $changeUrl  = 'detail.php?' . http_build_query([
     'id'      => (int)$room['id'],
     'checkin' => $checkin->format('Y-m-d\TH:i'),

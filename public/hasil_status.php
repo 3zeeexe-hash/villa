@@ -42,14 +42,7 @@ if (!$booking || strcasecmp((string)$booking['kode_booking'], $code) !== 0) {
 
 $settings = get_public_settings($pdo);
 $whatsapp = preg_replace('/\D+/', '', (string)$settings['whatsapp_utama']);
-$historyStmt = $pdo->prepare("
-    SELECT status_lama, status_baru, created_at
-    FROM log_status_reservasi
-    WHERE reservasi_id = :id
-    ORDER BY created_at ASC, id ASC
-");
-$historyStmt->execute(['id' => $booking['id']]);
-$statusHistory = $historyStmt->fetchAll();
+$statusHistory = reservasi_riwayat_status($pdo, (int)$booking['id']);
 $refundDeadline = refund_deadline($booking, $settings);
 $canRefund = $booking['status_booking'] === 'Dibayar'
     && $booking['status_verifikasi'] === 'Terverifikasi'

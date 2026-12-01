@@ -14,7 +14,7 @@ if (!empty($booking['waktu_checkin']) && !empty($booking['waktu_checkout'])) {
     $jam = max(1, (int)round((strtotime($booking['waktu_checkout']) - strtotime($booking['waktu_checkin'])) / 3600));
     $durasiLabel = $jam >= 24 ? intdiv($jam, 24) . ' malam' : $jam . ' jam';
 }
-$fasilitas = getFasilitasKamar($booking['deskripsi'] ?? '');
+$fasilitas = getFasilitasKamar((string)($booking['deskripsi'] ?? ''), (int)($booking['kamar_id'] ?? 0));
 $fotoOk    = !empty($booking['foto_url']) && is_file($projectPublic . $booking['foto_url']);
 $dibuat    = !empty($booking['created_at']) ? date('d M Y, H.i', strtotime($booking['created_at'])) : '';
 

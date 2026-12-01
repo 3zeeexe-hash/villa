@@ -5,9 +5,7 @@ $pdo = db();
 expire_keeps($pdo);
 $roomId = filter_input(INPUT_GET, 'kamar_id', FILTER_VALIDATE_INT)
     ?: filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-$stmt = $pdo->prepare("SELECT * FROM kamar WHERE id = :id AND status = 'Tersedia' AND dihapus_pada IS NULL");
-$stmt->execute(['id' => $roomId ?: 0]);
-$room = $stmt->fetch();
+$room = kamar_tersedia_by_id($pdo, (int)($roomId ?: 0));
 if (!$room) {
     public_error('Kamar tidak ditemukan atau sedang tidak tersedia.');
     redirect_to('beranda.php');
