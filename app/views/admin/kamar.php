@@ -204,7 +204,7 @@ $badgeStatus = [
             <?php endif; ?>
             <?php foreach ($rooms as $r):
                 $fotoAda   = !empty($r['foto_url']) && is_file(dirname(__DIR__, 3) . '/public' . $r['foto_url']);
-                $fasilitas = getFasilitasKamar((string)($r['deskripsi'] ?? ''));
+                $fasilitas = getFasilitasKamar((string)($r['deskripsi'] ?? ''), (int)($r['id'] ?? 0));
                 $st        = (string)$r['status_efektif'];
                 [$kelasBadge, $ikonBadge, $ukuranIkon] = $badgeStatus[$st] ?? $badgeStatus['Tersedia'];
                 $dataKamar = [

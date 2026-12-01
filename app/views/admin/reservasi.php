@@ -9,36 +9,37 @@
 <div class="admin-content">
 
     <!-- Header Halaman -->
-    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start mb-4 gap-3">
-        <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-                <i class="bi bi-shield-check text-brown"></i>
-                <small class="text-muted fw-bold" style="font-size: 0.7rem;">SISTEM RESERVASI HIGHLAND BATU</small>
-            </div>
-            <h3 class="fw-bolder mb-1"><?= $arsip ? 'Reservasi Terhapus' : 'Manajemen Reservasi Tamu' ?></h3>
-            <p class="text-muted small mb-0">Pantau seluruh alur keep, verifikasi bukti transfer, dan status pembayaran kamar secara real-time.</p>
+    <div class="mb-3">
+        <div class="d-flex align-items-center gap-2 mb-1">
+            <i class="bi bi-shield-check text-brown"></i>
+            <small class="text-muted fw-bold" style="font-size: 0.7rem;">SISTEM RESERVASI HIGHLAND BATU</small>
         </div>
-        <div class="d-flex flex-column gap-2 text-md-end">
-            <div class="d-flex gap-3 bg-white border p-2 rounded shadow-sm">
-                <div class="px-2 border-end text-start">
-                    <small class="text-muted d-block" style="font-size: 0.65rem;"><i class="bi bi-journal-check me-1"></i> Total Reservasi</small>
-                    <span class="fw-bold"><?= count($reservasiRows) ?> Booking</span>
-                </div>
-                <div class="px-2 text-start">
-                    <small class="text-warning fw-bold d-block" style="font-size: 0.65rem;"><i class="bi bi-exclamation-circle me-1"></i> Perlu Verifikasi</small>
-                    <span class="fw-bold text-danger"><?php
-                        echo count(array_filter($reservasiRows, static fn(array $row): bool =>
-                            $row['status_booking'] === 'Menunggu Konfirmasi'
-                            && $row['status_verifikasi_terakhir'] === 'Menunggu'
-                        ));
-                    ?> Booking</span>
-                </div>
+        <h3 class="fw-bolder mb-1"><?= $arsip ? 'Reservasi Terhapus' : 'Manajemen Reservasi Tamu' ?></h3>
+        <p class="text-muted small mb-0">Pantau seluruh alur keep, verifikasi bukti transfer, dan status pembayaran kamar secara real-time.</p>
+    </div>
+
+    <?php
+    $perluVerifikasi = count(array_filter($reservasiRows, static fn(array $row): bool =>
+        $row['status_booking'] === 'Menunggu Konfirmasi'
+        && $row['status_verifikasi_terakhir'] === 'Menunggu'
+    ));
+    ?>
+    <!-- Ringkasan + tombol ekspor (1 baris) -->
+    <div class="rsv-toolbar mb-4">
+        <div class="rsv-summary-grid">
+            <div class="rsv-summary-item">
+                <span class="rsv-summary-label"><i class="bi bi-journal-check"></i> Total Reservasi</span>
+                <span class="rsv-summary-value"><?= count($reservasiRows) ?> <small>Booking</small></span>
             </div>
-            <!-- [DIUBAH 7] tombol ekspor: diberi id + type="button", teks jadi "Excel (.xlsx)" -->
-            <button type="button" id="btnEksporExcel" class="btn btn-light border btn-sm fw-semibold">
-                <i class="bi bi-file-earmark-excel text-success me-1"></i> Ekspor Laporan (Excel)
-            </button>
+            <div class="rsv-summary-item is-warn">
+                <span class="rsv-summary-label"><i class="bi bi-exclamation-circle"></i> Perlu Verifikasi</span>
+                <span class="rsv-summary-value"><?= $perluVerifikasi ?> <small>Booking</small></span>
+            </div>
         </div>
+        <!-- id btnEksporExcel wajib tetap ada (dipakai admin_reservasi.js) -->
+        <button type="button" id="btnEksporExcel" class="btn btn-light border rsv-export">
+            <i class="bi bi-file-earmark-excel text-success"></i> Ekspor Laporan (Excel)
+        </button>
     </div>
 
     <?php if ($flash): ?>
