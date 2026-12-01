@@ -9,9 +9,7 @@ if (!$id) {
     exit('Permintaan tidak valid.');
 }
 
-$stmt = db()->prepare('SELECT bukti_file FROM pembayaran WHERE id = :id');
-$stmt->execute(['id' => $id]);
-$file = $stmt->fetchColumn();
+$file = pembayaran_bukti_file(db(), (int)$id);
 
 $root = realpath(dirname(__DIR__) . '/storage/bukti-pembayaran');
 $path = ($file && $root) ? realpath(dirname(__DIR__) . '/' . ltrim((string)$file, '/')) : false;

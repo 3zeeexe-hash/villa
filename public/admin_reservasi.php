@@ -63,18 +63,7 @@ function wa_sekali_form(int $pembayaranId, string $label, string $class = 'btn b
  */
 function wa_proses_kirim(PDO $pdo, int $pembayaranId): ?string
 {
-	$stmt = $pdo->prepare('
-		SELECT p.id, p.status_verifikasi, p.wa_dikirim_at,
-		       r.kode_booking, r.nama_pemesan, r.whatsapp_pemesan, r.status_booking,
-		       r.waktu_checkin, r.waktu_checkout, r.batas_waktu_keep,
-		       k.nomor_kamar, k.tipe_kamar
-		FROM pembayaran p
-		JOIN reservasi r ON r.id = p.reservasi_id
-		JOIN kamar k ON k.id = r.kamar_id
-		WHERE p.id = :id
-	');
-	$stmt->execute(['id' => $pembayaranId]);
-	$data = $stmt->fetch();
+	$data = pembayaran_untuk_wa($pdo, $pembayaranId);
 
 	if (!$data) {
 		set_flash('danger', 'Data pembayaran tidak ditemukan.');
@@ -99,9 +88,7 @@ function wa_proses_kirim(PDO $pdo, int $pembayaranId): ?string
 	}
 
 	// Atomik: hanya satu permintaan yang berhasil menandai.
-	$tandai = $pdo->prepare('UPDATE pembayaran SET wa_dikirim_at = CURRENT_TIMESTAMP WHERE id = :id AND wa_dikirim_at IS NULL');
-	$tandai->execute(['id' => $pembayaranId]);
-	if ($tandai->rowCount() !== 1) {
+	if (!pembayaran_tandai_wa_terkirim($pdo, $pembayaranId)) {
 		set_flash('info', 'Pesan WhatsApp untuk bukti ini sudah pernah dikirim.');
 		return null;
 	}
