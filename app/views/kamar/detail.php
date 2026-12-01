@@ -65,11 +65,7 @@ if ($defaultsUsed) {
     $coView  = $ciView->modify('+48 hours');
     try { $total = booking_total($price, 48, $packagePrices); } catch (DomainException $e) { $total = $price * 2; }
     if ($available && isset($pdo)) {
-        $cek = $pdo->prepare("SELECT NOT EXISTS (SELECT 1 FROM reservasi WHERE kamar_id = :r
-            AND status_booking IN ('Di-Keep','Menunggu Konfirmasi','Dibayar')
-            AND tsrange(waktu_checkin, waktu_checkout) && tsrange(:ci::timestamp, :co::timestamp))");
-        $cek->execute(['r' => $room['id'], 'ci' => $ciView->format('Y-m-d H:i:s'), 'co' => $coView->format('Y-m-d H:i:s')]);
-        $available = filter_var($cek->fetchColumn(), FILTER_VALIDATE_BOOLEAN);
+        $available = kamar_tersedia_pada($pdo, (int)$room['id'], $ciView, $coView);
     }
 } else {
     $durView = (int)$duration;
@@ -84,7 +80,7 @@ $rateAmount = $rateIsPackage ? $rp($packagePrices[$durView]) : $rp($price);
 $rateUnit = $rateIsPackage ? '/ ' . $durView . ' jam' : '/ malam';
 
 $keepMenit   = (int)($settings['batas_waktu_keep_menit'] ?? 15);
-$facilities  = getFasilitasKamar($room['deskripsi'] ?? '');
+$facilities  = getFasilitasKamar((string)($room['deskripsi'] ?? ''), (int)($room['id'] ?? 0));
 $facDesc = [
     'Air Panas'     => 'Shower air panas',
     'Smart TV'      => 'Hiburan layar pintar',

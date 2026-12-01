@@ -4,9 +4,7 @@ require_once __DIR__ . '/../app/public_helpers.php';
 $pdo = db();
 expire_keeps($pdo);
 $roomId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
-$stmt = $pdo->prepare('SELECT * FROM kamar WHERE id = :id AND dihapus_pada IS NULL');
-$stmt->execute(['id' => $roomId ?: 0]);
-$room = $stmt->fetch();
+$room = kamar_by_id($pdo, (int)($roomId ?: 0));
 $availabilityCheck = ($_GET['availability'] ?? '') === '1';
 if (!$room) {
     if ($availabilityCheck) {
@@ -39,29 +37,14 @@ if ($availabilityCheck) {
         && valid_duration_hours((int)$duration)
     ) {
         $checkout = $checkin->modify('+' . (int)$duration . ' hours');
-        $availability = $pdo->prepare("
-            SELECT NOT EXISTS (
-                SELECT 1 FROM reservasi
-                WHERE kamar_id = :room_id
-                  AND status_booking IN ('Di-Keep', 'Menunggu Konfirmasi', 'Dibayar')
-                  AND tsrange(waktu_checkin, waktu_checkout) && tsrange(:checkin::timestamp, :checkout::timestamp)
-            )
-        ");
-        $availability->execute([
-            'room_id' => $room['id'],
-            'checkin' => $checkin->format('Y-m-d H:i:s'),
-            'checkout' => $checkout->format('Y-m-d H:i:s'),
-        ]);
-        $available = filter_var($availability->fetchColumn(), FILTER_VALIDATE_BOOLEAN);
+        $available = kamar_tersedia_pada($pdo, (int)$room['id'], $checkin, $checkout);
     }
 
     echo json_encode(['available' => $available]);
     exit;
 }
 
-$fotoStmt = $pdo->prepare('SELECT url, label FROM kamar_foto WHERE kamar_id = :id ORDER BY urutan, id');
-$fotoStmt->execute(['id' => $room['id']]);
-$room['galeri'] = $fotoStmt->fetchAll();
+$room['galeri'] = kamar_galeri($pdo, (int)$room['id']);
 
 $checkinInput = trim((string)($_GET['checkin'] ?? ''));
 $checkin = booking_datetime($checkinInput);
@@ -70,32 +53,9 @@ $duration = valid_duration_hours((int)$duration) ? (int)$duration : 24;
 $checkout = $checkin ? $checkin->modify('+' . $duration . ' hours') : null;
 $available = $room['status'] === 'Tersedia';
 if ($available && $checkin && $checkout) {
-    $availability = $pdo->prepare("
-        SELECT NOT EXISTS (
-            SELECT 1 FROM reservasi
-            WHERE kamar_id = :room_id
-              AND status_booking IN ('Di-Keep', 'Menunggu Konfirmasi', 'Dibayar')
-              AND tsrange(waktu_checkin, waktu_checkout) && tsrange(:checkin::timestamp, :checkout::timestamp)
-        )
-    ");
-    $availability->execute([
-        'room_id' => $room['id'],
-        'checkin' => $checkin->format('Y-m-d H:i:s'),
-        'checkout' => $checkout->format('Y-m-d H:i:s'),
-    ]);
-    $available = filter_var($availability->fetchColumn(), FILTER_VALIDATE_BOOLEAN);
+    $available = kamar_tersedia_pada($pdo, (int)$room['id'], $checkin, $checkout);
 }
-$jadwalStmt = $pdo->prepare("
-    SELECT waktu_checkin, waktu_checkout
-    FROM reservasi
-    WHERE kamar_id = :id
-      AND status_booking IN ('Di-Keep', 'Menunggu Konfirmasi', 'Dibayar')
-      AND waktu_checkout > LOCALTIMESTAMP
-    ORDER BY waktu_checkin
-    LIMIT 5
-");
-$jadwalStmt->execute(['id' => $room['id']]);
-$jadwalTerpesan = $jadwalStmt->fetchAll();
+$jadwalTerpesan = kamar_jadwal_terpesan($pdo, (int)$room['id']);
 $packagePrices = short_package_prices($pdo);
 $settings = get_public_settings($pdo);
 $pageTitle = 'Kamar ' . $room['nomor_kamar'] . ' - ' . $room['tipe_kamar'];
